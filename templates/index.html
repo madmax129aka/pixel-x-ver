@@ -82,59 +82,73 @@
                         <div class="analysis-bars">
                             <div class="analysis-item">
                                 <div class="analysis-label">
-                                    <span>Error Level Analysis (ELA)</span>
-                                    <span class="analysis-pct">{{ detailed_scores.ela_score|int }}%</span>
+                                    <span>Radial Spectral Energy</span>
+                                    <span class="analysis-pct">{{ detailed_scores.spectral_score|int }}%</span>
                                 </div>
-                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.ela_score }}%"></div></div>
+                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.spectral_score }}%"></div></div>
                             </div>
                             <div class="analysis-item">
                                 <div class="analysis-label">
-                                    <span>Frequency Domain (FFT)</span>
-                                    <span class="analysis-pct">{{ detailed_scores.frequency_score|int }}%</span>
+                                    <span>High-Frequency Deficit</span>
+                                    <span class="analysis-pct">{{ detailed_scores.high_freq_score|int }}%</span>
                                 </div>
-                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.frequency_score }}%"></div></div>
+                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.high_freq_score }}%"></div></div>
                             </div>
                             <div class="analysis-item">
                                 <div class="analysis-label">
-                                    <span>Color Channel Correlation</span>
-                                    <span class="analysis-pct">{{ detailed_scores.color_correlation_score|int }}%</span>
+                                    <span>Fractal Spectral Similarity</span>
+                                    <span class="analysis-pct">{{ detailed_scores.fractal_score|int }}%</span>
                                 </div>
-                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.color_correlation_score }}%"></div></div>
+                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.fractal_score }}%"></div></div>
                             </div>
                             <div class="analysis-item">
                                 <div class="analysis-label">
-                                    <span>Texture Consistency (LBP)</span>
-                                    <span class="analysis-pct">{{ detailed_scores.texture_score|int }}%</span>
+                                    <span>Over-Smoothing Detection</span>
+                                    <span class="analysis-pct">{{ detailed_scores.oversmooth_score|int }}%</span>
                                 </div>
-                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.texture_score }}%"></div></div>
+                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.oversmooth_score }}%"></div></div>
                             </div>
                             <div class="analysis-item">
                                 <div class="analysis-label">
-                                    <span>Edge Coherence</span>
-                                    <span class="analysis-pct">{{ detailed_scores.edge_score|int }}%</span>
+                                    <span>Sharpness Anomaly</span>
+                                    <span class="analysis-pct">{{ detailed_scores.sharpness_score|int }}%</span>
                                 </div>
-                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.edge_score }}%"></div></div>
+                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.sharpness_score }}%"></div></div>
                             </div>
                             <div class="analysis-item">
                                 <div class="analysis-label">
-                                    <span>Noise Pattern</span>
+                                    <span>Noise Inconsistency</span>
                                     <span class="analysis-pct">{{ detailed_scores.noise_score|int }}%</span>
                                 </div>
                                 <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.noise_score }}%"></div></div>
                             </div>
                             <div class="analysis-item">
                                 <div class="analysis-label">
-                                    <span>JPEG Ghost Detection</span>
-                                    <span class="analysis-pct">{{ detailed_scores.jpeg_ghost_score|int }}%</span>
+                                    <span>Color Distribution</span>
+                                    <span class="analysis-pct">{{ detailed_scores.color_score|int }}%</span>
                                 </div>
-                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.jpeg_ghost_score }}%"></div></div>
+                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.color_score }}%"></div></div>
                             </div>
                             <div class="analysis-item">
                                 <div class="analysis-label">
-                                    <span>Saturation Distribution</span>
-                                    <span class="analysis-pct">{{ detailed_scores.saturation_score|int }}%</span>
+                                    <span>Statistical Moments</span>
+                                    <span class="analysis-pct">{{ detailed_scores.statistical_score|int }}%</span>
                                 </div>
-                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.saturation_score }}%"></div></div>
+                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.statistical_score }}%"></div></div>
+                            </div>
+                            <div class="analysis-item">
+                                <div class="analysis-label">
+                                    <span>Vignette Uniformity</span>
+                                    <span class="analysis-pct">{{ detailed_scores.vignette_score|int }}%</span>
+                                </div>
+                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.vignette_score }}%"></div></div>
+                            </div>
+                            <div class="analysis-item">
+                                <div class="analysis-label">
+                                    <span>Error Level Analysis</span>
+                                    <span class="analysis-pct">{{ detailed_scores.ela_score|int }}%</span>
+                                </div>
+                                <div class="analysis-bar"><div class="analysis-fill" style="width: {{ detailed_scores.ela_score }}%"></div></div>
                             </div>
                         </div>
                         <p class="analysis-note">Higher % = more likely AI-generated for that signal</p>

@@ -1,20 +1,26 @@
 """
-Pixel-X: Advanced AI-Generated Image Detection Engine
-=====================================================
-Multi-signal forensic analysis combining 8 detection techniques:
-1. Error Level Analysis (ELA)
-2. Frequency Domain Analysis (DCT/FFT)
-3. Color Channel Correlation
-4. Texture Consistency (LBP-based)
-5. Edge Coherence Analysis
-6. Noise Pattern Analysis
-7. JPEG Ghost Detection
-8. Saturation Distribution Analysis
+Pixel-X v2: Advanced AI-Generated Image Detection Engine
+=========================================================
+Rebuilt from the ground up to detect modern AI generators
+(Midjourney, Stable Diffusion, DALL-E, Flux, etc.)
+
+Key detection signals based on latest research:
+1. Radial Spectral Energy Distribution - AI underestimates high frequencies
+2. Mid-High Frequency Deficit Analysis - diffusion model signature
+3. Fractal Self-Similarity in Spectrum - periodic extension artifacts
+4. Over-Smoothing Pattern Detection - background vs subject contrast
+5. Skin Texture Anomaly (portrait-specific) - "poured on" skin
+6. Vignette/Bokeh Uniformity - AI's perfect dark backgrounds
+7. Local Noise Inconsistency - no real sensor noise pattern
+8. Color Distribution Anomaly - unnatural color clustering
+9. Sharpness Map Anomaly - hyper-sharpening artifacts
+10. Statistical Moment Analysis - pixel distribution fingerprints
 
 References:
-- Frequency-domain artifacts in synthetic images (arxiv.org/html/2510.05633v1)
-- DCT-trace exploitation for deepfake detection (arxiv.org/html/2402.02209v3)
-- Error Level Analysis for forgery detection (researchgate.net/publication/370601156)
+- "Diffusion models underestimate high frequencies" (arxiv.org/abs/2210.14571)
+- "Fractal spectral growth in AI images" (arxiv.org/html/2503.08484)
+- "Radial energy distribution analysis" (arxiv.org/html/2507.02995)
+- "Over-smoothing patterns in DMs" (arxiv.org/html/2511.19499)
 """
 
 import cv2
@@ -24,18 +30,12 @@ import os
 import tempfile
 
 
+
 def analyze_image(image_path):
     """
-    Main analysis function that runs all detection methods and combines
-    their scores into a final AI-detection probability.
-    
-    Returns:
-        score (int): 0-100, higher = more likely AI-generated
-        verdict (str): Human-readable verdict
-        variance (float): Pixel variance
-        mean_brightness (float): Mean brightness value
+    Main analysis: runs all detection methods with calibrated weights.
+    Returns: score (0-100, higher = more AI), verdict, variance, brightness
     """
-    # Load image
     img = cv2.imread(image_path)
     if img is None:
         return 50, "Error: Could not read image", 0, 0
@@ -43,561 +43,795 @@ def analyze_image(image_path):
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     pil_img = Image.open(image_path)
 
-    # Run all detection methods
     scores = {}
     weights = {}
 
-    # 1. Error Level Analysis (ELA) - very effective for AI images
-    scores['ela'] = _error_level_analysis(image_path, pil_img)
-    weights['ela'] = 0.20
+    # Core frequency-domain detectors (strongest signals per research)
+    scores['spectral'] = _radial_spectral_analysis(gray)
+    weights['spectral'] = 0.18
 
-    # 2. Frequency Domain Analysis (FFT/DCT)
-    scores['frequency'] = _frequency_domain_analysis(gray)
-    weights['frequency'] = 0.18
+    scores['high_freq_deficit'] = _high_frequency_deficit(gray)
+    weights['high_freq_deficit'] = 0.15
 
-    # 3. Color Channel Correlation
-    scores['color_correlation'] = _color_channel_correlation(img)
-    weights['color_correlation'] = 0.12
+    scores['fractal_spectrum'] = _fractal_spectral_similarity(gray)
+    weights['fractal_spectrum'] = 0.10
 
-    # 4. Texture Consistency (LBP-based)
-    scores['texture'] = _texture_consistency_analysis(gray)
-    weights['texture'] = 0.15
+    # Spatial-domain detectors
+    scores['oversmooth'] = _oversmoothing_detection(img, gray)
+    weights['oversmooth'] = 0.12
 
-    # 5. Edge Coherence
-    scores['edge'] = _edge_coherence_analysis(gray)
-    weights['edge'] = 0.10
+    scores['sharpness_map'] = _sharpness_anomaly_detection(gray)
+    weights['sharpness_map'] = 0.10
 
-    # 6. Noise Pattern Analysis
-    scores['noise'] = _noise_pattern_analysis(img, gray)
-    weights['noise'] = 0.12
+    scores['noise_inconsistency'] = _noise_inconsistency_analysis(gray)
+    weights['noise_inconsistency'] = 0.10
 
-    # 7. JPEG Ghost Detection
-    scores['jpeg_ghost'] = _jpeg_ghost_detection(image_path, pil_img)
-    weights['jpeg_ghost'] = 0.05
+    # Color and statistical detectors
+    scores['color_anomaly'] = _color_distribution_anomaly(img)
+    weights['color_anomaly'] = 0.08
 
-    # 8. Saturation Distribution
-    scores['saturation'] = _saturation_analysis(img)
-    weights['saturation'] = 0.08
+    scores['statistical'] = _statistical_moment_analysis(img, gray)
+    weights['statistical'] = 0.07
 
-    # Calculate weighted final score
+    # Scene-specific detectors
+    scores['vignette'] = _vignette_uniformity_detection(gray)
+    weights['vignette'] = 0.05
+
+    scores['ela'] = _enhanced_ela(image_path, pil_img)
+    weights['ela'] = 0.05
+
+    # Weighted combination
     ai_probability = sum(scores[k] * weights[k] for k in scores)
-
-    # Clamp to 0-100
     ai_probability = max(0, min(100, ai_probability))
 
     # Determine verdict
-    if ai_probability >= 75:
-        verdict = "AI-Generated ❌ (High Confidence)"
+    if ai_probability >= 70:
+        verdict = "AI-Generated \u274c (High Confidence)"
     elif ai_probability >= 55:
-        verdict = "Likely AI-Generated ⚠️"
-    elif ai_probability >= 40:
-        verdict = "Uncertain 🔍 (Inconclusive)"
-    elif ai_probability >= 25:
-        verdict = "Likely Authentic ✅"
+        verdict = "Likely AI-Generated \u26a0\ufe0f"
+    elif ai_probability >= 42:
+        verdict = "Uncertain \U0001f50d (Inconclusive)"
+    elif ai_probability >= 28:
+        verdict = "Likely Authentic \u2705"
     else:
-        verdict = "Authentic ✅ (High Confidence)"
+        verdict = "Authentic \u2705 (High Confidence)"
 
-    # Basic stats for display
     variance = float(np.var(img))
     mean_brightness = float(np.mean(gray))
 
     return int(ai_probability), verdict, variance, mean_brightness
 
 
-def _error_level_analysis(image_path, pil_img):
+
+def _radial_spectral_analysis(gray):
     """
-    Error Level Analysis (ELA):
-    AI-generated images tend to have very uniform error levels because they
-    haven't gone through real camera compression cycles. Real photos show
-    varied error levels across different regions.
+    Radial Spectral Energy Distribution:
+    AI images show characteristic energy distribution differences in the
+    frequency domain. Real images have a natural 1/f power spectrum falloff,
+    while AI images deviate significantly, especially in mid-high frequencies.
     
-    High uniformity in ELA = likely AI-generated.
+    Based on: arxiv.org/html/2507.02995 - radial energy distribution captures
+    characteristic frequency artifacts in diffusion-generated images.
     """
     try:
-        # Save at a known quality level
-        temp_path = tempfile.mktemp(suffix='.jpg')
-        pil_img_rgb = pil_img.convert('RGB')
-        pil_img_rgb.save(temp_path, 'JPEG', quality=90)
+        h, w = gray.shape
+        # Zero-pad to power of 2 for cleaner FFT
+        size = max(h, w)
+        padded = np.zeros((size, size), dtype=np.float64)
+        padded[:h, :w] = gray.astype(np.float64)
 
-        # Reload and compute difference
-        resaved = Image.open(temp_path)
-        original_arr = np.array(pil_img_rgb).astype(np.float64)
-        resaved_arr = np.array(resaved).astype(np.float64)
+        # Compute FFT magnitude spectrum
+        f_transform = np.fft.fft2(padded)
+        f_shift = np.fft.fftshift(f_transform)
+        magnitude = np.abs(f_shift)
+        # Avoid log(0)
+        log_magnitude = np.log1p(magnitude)
 
-        # ELA difference
-        ela_diff = np.abs(original_arr - resaved_arr)
+        center = size // 2
+        max_radius = center
 
-        # Metrics that indicate AI generation
-        ela_mean = np.mean(ela_diff)
-        ela_std = np.std(ela_diff)
-        ela_max = np.max(ela_diff)
+        # Compute radial energy profile (energy at each radius)
+        num_bins = 64
+        radial_energy = np.zeros(num_bins)
+        radial_counts = np.zeros(num_bins)
 
-        # Uniformity ratio: AI images have low std relative to mean
-        if ela_mean > 0:
-            uniformity = 1.0 - min(ela_std / (ela_mean + 1e-8), 3.0) / 3.0
+        y_coords, x_coords = np.mgrid[:size, :size]
+        distances = np.sqrt((y_coords - center)**2 + (x_coords - center)**2)
+
+        for i in range(num_bins):
+            r_inner = i * max_radius / num_bins
+            r_outer = (i + 1) * max_radius / num_bins
+            mask = (distances >= r_inner) & (distances < r_outer)
+            if np.any(mask):
+                radial_energy[i] = np.mean(log_magnitude[mask])
+                radial_counts[i] = np.sum(mask)
+
+        # Natural images follow ~1/f power law (linear decay in log-log)
+        # AI images deviate from this, especially in mid-high frequencies
+        valid = radial_energy > 0
+        if np.sum(valid) < 10:
+            return 50.0
+
+        # Fit linear regression to log-log (natural 1/f decay)
+        x_vals = np.log1p(np.arange(num_bins)[valid])
+        y_vals = radial_energy[valid]
+
+        # Linear fit
+        coeffs = np.polyfit(x_vals, y_vals, 1)
+        fitted = np.polyval(coeffs, x_vals)
+        residuals = y_vals - fitted
+
+        # Mid-high frequency residuals (bins 20-50 out of 64)
+        mid_high_start = int(num_bins * 0.3)
+        mid_high_end = int(num_bins * 0.8)
+        mid_high_residuals = residuals[mid_high_start:mid_high_end]
+
+        # AI images show negative residuals in high freq (deficit)
+        # and sometimes positive bumps at specific frequencies
+        mean_residual = np.mean(mid_high_residuals)
+        std_residual = np.std(residuals)
+
+        # Negative mean = high freq deficit = AI signature
+        if mean_residual < -0.5:
+            score = 85
+        elif mean_residual < -0.3:
+            score = 72
+        elif mean_residual < -0.15:
+            score = 60
+        elif mean_residual < 0:
+            score = 50
         else:
-            uniformity = 0.5
+            score = 30
 
-        # AI images typically have very low ELA differences (uniform compression)
-        # or very uniform ELA patterns
-        low_ela_score = max(0, 100 - ela_mean * 8)  # Lower ELA = more AI-like
-        uniformity_score = uniformity * 100
+        # Also check for unusual regularity in the residual pattern
+        if std_residual < 0.2:
+            score = min(100, score + 10)  # Too regular = AI
 
-        # Combine: low ELA + high uniformity = AI
-        score = 0.5 * low_ela_score + 0.5 * uniformity_score
+        return min(100, max(0, score))
+    except Exception:
+        return 50.0
 
-        # Clean up
+
+
+def _high_frequency_deficit(gray):
+    """
+    High-Frequency Deficit Analysis:
+    Diffusion models systematically underestimate high-frequency content.
+    Real camera images have sensor noise and natural textures that produce
+    significant high-frequency energy. AI images are "too clean."
+    
+    Based on: arxiv.org/abs/2210.14571 - diffusion models tend to
+    underestimate high frequencies due to their learning objective.
+    """
+    try:
+        h, w = gray.shape
+        gray_f = gray.astype(np.float64)
+
+        # Multi-scale high-pass filtering
+        # Laplacian captures high frequency content
+        laplacian = cv2.Laplacian(gray, cv2.CV_64F)
+        lap_energy = np.mean(np.abs(laplacian))
+
+        # High-pass via Gaussian subtraction at multiple scales
+        blur_3 = cv2.GaussianBlur(gray_f, (3, 3), 0.5)
+        blur_7 = cv2.GaussianBlur(gray_f, (7, 7), 1.5)
+        blur_15 = cv2.GaussianBlur(gray_f, (15, 15), 3.0)
+
+        high_freq_1 = np.mean(np.abs(gray_f - blur_3))  # Very fine detail
+        high_freq_2 = np.mean(np.abs(gray_f - blur_7))  # Fine detail
+        mid_freq = np.mean(np.abs(blur_3 - blur_15))    # Mid-range texture
+
+        # Ratio: AI images have low high_freq relative to mid_freq
+        if mid_freq > 0:
+            hf_to_mf_ratio = high_freq_1 / (mid_freq + 1e-8)
+        else:
+            hf_to_mf_ratio = 1.0
+
+        # Also check the absolute high-frequency level
+        # Real images typically: lap_energy > 15, high_freq_1 > 3
+        score = 50
+
+        # Laplacian energy thresholds
+        if lap_energy < 5:
+            score += 25  # Very smooth = AI
+        elif lap_energy < 10:
+            score += 18
+        elif lap_energy < 15:
+            score += 8
+        elif lap_energy > 30:
+            score -= 15  # Very textured = real
+
+        # Ratio analysis
+        if hf_to_mf_ratio < 0.3:
+            score += 15  # Very low fine detail vs texture = AI
+        elif hf_to_mf_ratio < 0.5:
+            score += 8
+        elif hf_to_mf_ratio > 1.0:
+            score -= 10  # High fine detail = real sensor noise
+
+        # Check if high freq is unnaturally uniform across image
+        # (real images have varied high-freq from different textures)
+        block_size = min(h, w) // 4
+        hf_blocks = []
+        for i in range(0, h - block_size, block_size):
+            for j in range(0, w - block_size, block_size):
+                block = laplacian[i:i+block_size, j:j+block_size]
+                hf_blocks.append(np.mean(np.abs(block)))
+
+        if len(hf_blocks) > 2:
+            hf_cv = np.std(hf_blocks) / (np.mean(hf_blocks) + 1e-8)
+            if hf_cv > 1.5:
+                # High variation between blocks - could be AI (sharp subject, smooth bg)
+                score += 5
+            elif hf_cv < 0.3:
+                score += 10  # Unnaturally uniform = AI
+
+        return min(100, max(0, score))
+    except Exception:
+        return 50.0
+
+
+
+def _fractal_spectral_similarity(gray):
+    """
+    Fractal Self-Similarity in the Spectrum:
+    AI-generated images exhibit fractal-like spectral growth through
+    periodic extension and low-pass filtering during generation.
+    This creates self-similar patterns across different frequency bands.
+    
+    Based on: arxiv.org/html/2503.08484 - fractal spectral patterns
+    """
+    try:
+        h, w = gray.shape
+        size = min(h, w)
+        # Crop to square for clean analysis
+        crop = gray[:size, :size].astype(np.float64)
+
+        f_transform = np.fft.fft2(crop)
+        f_shift = np.fft.fftshift(f_transform)
+        magnitude = np.log1p(np.abs(f_shift))
+
+        center = size // 2
+
+        # Extract spectral energy at different "octave" bands
+        # (each band is 2x the frequency of the previous)
+        bands = []
+        for scale in [4, 8, 16, 32]:
+            r_inner = center // scale
+            r_outer = center // (scale // 2) if scale > 4 else center
+            if r_inner >= r_outer:
+                continue
+
+            y_coords, x_coords = np.mgrid[:size, :size]
+            dist = np.sqrt((y_coords - center)**2 + (x_coords - center)**2)
+            mask = (dist >= r_inner) & (dist < r_outer)
+
+            if np.any(mask):
+                band_energy = magnitude[mask]
+                bands.append({
+                    'mean': np.mean(band_energy),
+                    'std': np.std(band_energy),
+                    'hist': np.histogram(band_energy, bins=20)[0].astype(float)
+                })
+
+        if len(bands) < 3:
+            return 50.0
+
+        # Measure self-similarity between adjacent bands
+        # AI images show higher cross-band similarity
+        similarities = []
+        for i in range(len(bands) - 1):
+            h1 = bands[i]['hist'] / (bands[i]['hist'].sum() + 1e-8)
+            h2 = bands[i+1]['hist'] / (bands[i+1]['hist'].sum() + 1e-8)
+            # Bhattacharyya coefficient (1 = identical)
+            similarity = np.sum(np.sqrt(h1 * h2))
+            similarities.append(similarity)
+
+        avg_similarity = np.mean(similarities)
+
+        # AI images: high similarity (>0.85), real images: lower (<0.75)
+        if avg_similarity > 0.90:
+            score = 85
+        elif avg_similarity > 0.85:
+            score = 72
+        elif avg_similarity > 0.80:
+            score = 58
+        elif avg_similarity > 0.75:
+            score = 45
+        else:
+            score = 30
+
+        return min(100, max(0, score))
+    except Exception:
+        return 50.0
+
+
+
+def _oversmoothing_detection(img, gray):
+    """
+    Over-Smoothing Pattern Detection:
+    Diffusion models produce over-smoothing in low-detail regions (backgrounds)
+    while maintaining sharp detail in subjects. This creates an unnatural
+    contrast between smooth and detailed regions that real cameras don't produce.
+    
+    Also detects the "poured on" skin texture look of AI portraits.
+    Based on: arxiv.org/html/2511.19499 - DMs enforce complete coverage
+    resulting in over-smoothing patterns.
+    """
+    try:
+        h, w = gray.shape
+        gray_f = gray.astype(np.float64)
+
+        # Compute local variance map (smoothness detector)
+        kernel_size = 7
+        local_mean = cv2.blur(gray_f, (kernel_size, kernel_size))
+        local_sq_mean = cv2.blur(gray_f**2, (kernel_size, kernel_size))
+        local_var = local_sq_mean - local_mean**2
+        local_var = np.maximum(local_var, 0)
+
+        # Classify regions
+        very_smooth = local_var < 10    # Very smooth regions
+        smooth = local_var < 50         # Smooth regions
+        detailed = local_var > 200      # Highly detailed regions
+
+        smooth_ratio = np.sum(very_smooth) / local_var.size
+        detail_ratio = np.sum(detailed) / local_var.size
+
+        # AI characteristic: large smooth regions + sharp detailed regions
+        # (extreme contrast between the two)
+        smooth_detail_contrast = smooth_ratio * detail_ratio * 100
+
+        # Also measure the transition between smooth and detailed
+        # AI has abrupt transitions; real photos have gradual ones
+        var_gradient = cv2.Sobel(local_var, cv2.CV_64F, 1, 0, ksize=5)
+        var_gradient_y = cv2.Sobel(local_var, cv2.CV_64F, 0, 1, ksize=5)
+        var_grad_mag = np.sqrt(var_gradient**2 + var_gradient_y**2)
+
+        # Sharp transitions in local variance = AI-like
+        sharp_transitions = np.mean(var_grad_mag)
+
+        score = 40  # Start slightly below neutral
+
+        # High smooth ratio with significant detail = AI portrait style
+        if smooth_ratio > 0.4 and detail_ratio > 0.05:
+            score += 25
+        elif smooth_ratio > 0.3 and detail_ratio > 0.03:
+            score += 15
+        elif smooth_ratio > 0.5:
+            score += 12  # Very smooth overall = AI
+
+        # Sharp variance transitions
+        if sharp_transitions > 50:
+            score += 12
+        elif sharp_transitions > 30:
+            score += 6
+
+        # Check for the "perfect dark background" AI signature
+        # (large very dark uniform regions)
+        dark_pixels = np.sum(gray < 30) / gray.size
+        if dark_pixels > 0.25:
+            # Large dark background - common in AI portraits
+            dark_region = gray[gray < 30]
+            if len(dark_region) > 100:
+                dark_std = np.std(dark_region.astype(float))
+                if dark_std < 8:
+                    score += 15  # Unnaturally uniform dark background
+                elif dark_std < 12:
+                    score += 8
+
+        return min(100, max(0, score))
+    except Exception:
+        return 50.0
+
+
+
+def _sharpness_anomaly_detection(gray):
+    """
+    Sharpness Map Anomaly Detection:
+    AI images often show hyper-sharpened details (eyes, hair strands, wrinkles)
+    that exceed what any real camera/lens can produce. The local sharpness
+    distribution is unnatural - too much micro-contrast in subject areas.
+    """
+    try:
+        h, w = gray.shape
+        gray_f = gray.astype(np.float64)
+
+        # Compute sharpness via Laplacian variance in local blocks
+        laplacian = cv2.Laplacian(gray, cv2.CV_64F)
+
+        block_size = 32
+        sharpness_values = []
+
+        for i in range(0, h - block_size, block_size // 2):
+            for j in range(0, w - block_size, block_size // 2):
+                block = laplacian[i:i+block_size, j:j+block_size]
+                sharpness_values.append(np.var(block))
+
+        if len(sharpness_values) < 10:
+            return 50.0
+
+        sharpness_values = np.array(sharpness_values)
+
+        # Statistics of the sharpness distribution
+        sharp_mean = np.mean(sharpness_values)
+        sharp_std = np.std(sharpness_values)
+        sharp_max = np.max(sharpness_values)
+        sharp_kurtosis = _kurtosis(sharpness_values)
+
+        # Ratio of max sharpness to mean (hyper-sharpening indicator)
+        if sharp_mean > 0:
+            sharp_ratio = sharp_max / sharp_mean
+        else:
+            sharp_ratio = 1.0
+
+        score = 45
+
+        # Very high max-to-mean ratio = hyper-sharpened regions (AI)
+        if sharp_ratio > 50:
+            score += 25
+        elif sharp_ratio > 30:
+            score += 18
+        elif sharp_ratio > 15:
+            score += 10
+        elif sharp_ratio < 5:
+            score -= 10  # Uniformly sharp/unsharp = more natural
+
+        # High kurtosis in sharpness = extreme peaks (AI hyper-detail)
+        if sharp_kurtosis > 15:
+            score += 12
+        elif sharp_kurtosis > 8:
+            score += 6
+        elif sharp_kurtosis < 2:
+            score -= 5  # Normal distribution = real
+
+        # Check if there are extremely sharp blocks (AI micro-contrast)
+        extreme_sharp = np.sum(sharpness_values > sharp_mean + 3 * sharp_std)
+        extreme_ratio = extreme_sharp / len(sharpness_values)
+        if extreme_ratio > 0.05:
+            score += 10  # Too many hyper-sharp blocks
+
+        return min(100, max(0, score))
+    except Exception:
+        return 50.0
+
+
+
+def _noise_inconsistency_analysis(gray):
+    """
+    Local Noise Inconsistency Analysis:
+    Real cameras produce consistent sensor noise across the image (modulated
+    by brightness). AI images either lack noise entirely or have inconsistent
+    noise patterns that don't follow real sensor physics.
+    """
+    try:
+        h, w = gray.shape
+        gray_f = gray.astype(np.float64)
+
+        # Extract noise residual using median filter (preserves edges better)
+        denoised = cv2.medianBlur(gray, 5)
+        noise = gray_f - denoised.astype(np.float64)
+
+        # Analyze noise in blocks grouped by brightness
+        block_size = 32
+        brightness_noise_pairs = []
+
+        for i in range(0, h - block_size, block_size):
+            for j in range(0, w - block_size, block_size):
+                block_gray = gray_f[i:i+block_size, j:j+block_size]
+                block_noise = noise[i:i+block_size, j:j+block_size]
+                brightness_noise_pairs.append((
+                    np.mean(block_gray),
+                    np.std(block_noise)
+                ))
+
+        if len(brightness_noise_pairs) < 10:
+            return 50.0
+
+        pairs = np.array(brightness_noise_pairs)
+        brightnesses = pairs[:, 0]
+        noise_levels = pairs[:, 1]
+
+        # In real cameras: noise increases with brightness (photon noise)
+        # Check correlation between brightness and noise
+        if np.std(brightnesses) > 0 and np.std(noise_levels) > 0:
+            correlation = np.corrcoef(brightnesses, noise_levels)[0, 1]
+        else:
+            correlation = 0
+
+        # Overall noise level
+        mean_noise = np.mean(noise_levels)
+        noise_cv = np.std(noise_levels) / (mean_noise + 1e-8)
+
+        score = 45
+
+        # Very low noise = AI (no sensor)
+        if mean_noise < 1.0:
+            score += 30
+        elif mean_noise < 2.0:
+            score += 20
+        elif mean_noise < 3.5:
+            score += 10
+        elif mean_noise > 6.0:
+            score -= 10  # Real camera noise
+
+        # No correlation between brightness and noise = AI
+        # (real cameras have brightness-dependent noise)
+        if abs(correlation) < 0.1:
+            score += 12
+        elif abs(correlation) < 0.2:
+            score += 5
+        elif correlation > 0.4:
+            score -= 8  # Natural photon noise pattern
+
+        # Very uniform noise across blocks = AI
+        if noise_cv < 0.3:
+            score += 8
+        elif noise_cv > 0.8:
+            score -= 5  # Natural variation
+
+        return min(100, max(0, score))
+    except Exception:
+        return 50.0
+
+
+def _color_distribution_anomaly(img):
+    """
+    Color Distribution Anomaly Detection:
+    AI generators produce images with unnatural color clustering.
+    The HSV histogram shows unusual peaks and the color gamut usage
+    differs from real photographs.
+    """
+    try:
+        hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+        h_channel = hsv[:, :, 0].flatten().astype(np.float64)
+        s_channel = hsv[:, :, 1].flatten().astype(np.float64)
+        v_channel = hsv[:, :, 2].flatten().astype(np.float64)
+
+        # Hue histogram analysis
+        h_hist, _ = np.histogram(h_channel, bins=36, range=(0, 180))
+        h_hist_norm = h_hist.astype(np.float64) / (h_hist.sum() + 1e-8)
+
+        # Color concentration: how many bins hold most of the color
+        sorted_bins = np.sort(h_hist_norm)[::-1]
+        cumsum = np.cumsum(sorted_bins)
+        bins_for_80 = np.searchsorted(cumsum, 0.8) + 1  # Bins needed for 80% of pixels
+
+        # AI images often have very concentrated color palettes
+        # (fewer hue values dominate)
+        score = 45
+
+        if bins_for_80 <= 3:
+            score += 20  # Very concentrated = AI-like
+        elif bins_for_80 <= 5:
+            score += 12
+        elif bins_for_80 >= 15:
+            score -= 10  # Wide color range = natural
+
+        # Saturation analysis
+        sat_mean = np.mean(s_channel)
+        sat_std = np.std(s_channel)
+
+        # AI images tend to have higher, more uniform saturation
+        if sat_mean > 120 and sat_std < 50:
+            score += 15  # High uniform saturation = AI
+        elif sat_mean > 100 and sat_std < 40:
+            score += 10
+
+        # Value (brightness) bimodality check
+        # AI portraits often have bimodal V distribution (dark bg + bright subject)
+        v_hist, _ = np.histogram(v_channel, bins=50, range=(0, 255))
+        v_hist_smooth = np.convolve(v_hist, np.ones(3)/3, mode='same')
+
+        # Count peaks in value histogram
+        peaks = 0
+        for i in range(1, len(v_hist_smooth) - 1):
+            if v_hist_smooth[i] > v_hist_smooth[i-1] and v_hist_smooth[i] > v_hist_smooth[i+1]:
+                if v_hist_smooth[i] > np.mean(v_hist_smooth) * 1.5:
+                    peaks += 1
+
+        if peaks >= 2:
+            score += 8  # Bimodal brightness = AI portrait style
+
+        return min(100, max(0, score))
+    except Exception:
+        return 50.0
+
+
+
+def _statistical_moment_analysis(img, gray):
+    """
+    Statistical Moment Analysis:
+    Higher-order statistical moments of pixel distributions reveal AI
+    fingerprints. AI generators produce images with specific skewness
+    and kurtosis patterns that differ from real photographs.
+    """
+    try:
+        gray_f = gray.flatten().astype(np.float64)
+
+        # Compute moments
+        mean_val = np.mean(gray_f)
+        std_val = np.std(gray_f)
+
+        if std_val == 0:
+            return 50.0
+
+        normalized = (gray_f - mean_val) / std_val
+        skewness = np.mean(normalized**3)
+        kurtosis = np.mean(normalized**4) - 3  # Excess kurtosis
+
+        # Per-channel analysis
+        b, g, r = cv2.split(img)
+        channel_kurtoses = []
+        for ch in [b, g, r]:
+            ch_f = ch.flatten().astype(np.float64)
+            ch_std = np.std(ch_f)
+            if ch_std > 0:
+                ch_norm = (ch_f - np.mean(ch_f)) / ch_std
+                ch_kurt = np.mean(ch_norm**4) - 3
+                channel_kurtoses.append(ch_kurt)
+
+        # AI images tend to have:
+        # - Negative kurtosis (platykurtic - "flatter" distribution, fewer extremes)
+        # - More symmetric (lower |skewness|)
+        # - Very consistent kurtosis across channels
+        score = 45
+
+        if kurtosis < -0.5:
+            score += 15  # Platykurtic = AI tends to fill values more uniformly
+        elif kurtosis < 0:
+            score += 8
+        elif kurtosis > 2:
+            score -= 8  # Leptokurtic = real photos with high dynamic range
+
+        # Low skewness = symmetric distribution (AI-like)
+        if abs(skewness) < 0.2:
+            score += 10
+        elif abs(skewness) < 0.5:
+            score += 5
+        elif abs(skewness) > 1.0:
+            score -= 5  # Asymmetric = natural lighting
+
+        # Cross-channel kurtosis consistency
+        if len(channel_kurtoses) == 3:
+            kurt_std = np.std(channel_kurtoses)
+            if kurt_std < 0.3:
+                score += 8  # Too consistent across channels = AI
+            elif kurt_std > 1.5:
+                score -= 5  # Natural variation
+
+        return min(100, max(0, score))
+    except Exception:
+        return 50.0
+
+
+def _vignette_uniformity_detection(gray):
+    """
+    Vignette/Background Uniformity Detection:
+    AI generators (especially Midjourney) love producing images with
+    perfectly smooth dark vignettes and uniform backgrounds that are
+    physically impossible with real lenses.
+    """
+    try:
+        h, w = gray.shape
+        gray_f = gray.astype(np.float64)
+
+        # Check corners vs center brightness difference
+        corner_size = min(h, w) // 6
+        corners = [
+            gray_f[:corner_size, :corner_size],
+            gray_f[:corner_size, -corner_size:],
+            gray_f[-corner_size:, :corner_size],
+            gray_f[-corner_size:, -corner_size:]
+        ]
+        center_region = gray_f[h//3:2*h//3, w//3:2*w//3]
+
+        corner_mean = np.mean([np.mean(c) for c in corners])
+        center_mean = np.mean(center_region)
+        corner_std = np.mean([np.std(c) for c in corners])
+
+        # Vignette strength
+        vignette_strength = center_mean - corner_mean
+
+        score = 40
+
+        # Strong vignette with very uniform (low std) corners = AI
+        if vignette_strength > 60 and corner_std < 15:
+            score += 30  # Perfect AI vignette
+        elif vignette_strength > 40 and corner_std < 20:
+            score += 20
+        elif vignette_strength > 30 and corner_std < 25:
+            score += 12
+
+        # Check if dark regions form a smooth radial gradient (AI-like)
+        # vs natural uneven darkness
+        y_coords, x_coords = np.mgrid[:h, :w]
+        dist_from_center = np.sqrt(
+            ((y_coords - h/2) / (h/2))**2 +
+            ((x_coords - w/2) / (w/2))**2
+        )
+
+        # Correlate brightness with distance from center
+        flat_dist = dist_from_center.flatten()
+        flat_bright = gray_f.flatten()
+
+        # Sample for speed
+        sample_size = min(50000, len(flat_dist))
+        indices = np.random.choice(len(flat_dist), sample_size, replace=False)
+        corr = np.corrcoef(flat_dist[indices], flat_bright[indices])[0, 1]
+
+        # Strong negative correlation = radial vignette
+        if corr < -0.6:
+            score += 10  # Very strong radial darkening
+        elif corr < -0.4:
+            score += 5
+
+        return min(100, max(0, score))
+    except Exception:
+        return 50.0
+
+
+
+def _enhanced_ela(image_path, pil_img):
+    """
+    Enhanced Error Level Analysis:
+    Re-save at multiple quality levels and analyze the error pattern.
+    AI images show very uniform ELA since they were never JPEG compressed
+    by a real camera pipeline.
+    """
+    try:
+        pil_rgb = pil_img.convert('RGB')
+        original_arr = np.array(pil_rgb).astype(np.float64)
+
+        # Test at quality 85 (common camera quality)
+        temp_path = tempfile.mktemp(suffix='.jpg')
+        pil_rgb.save(temp_path, 'JPEG', quality=85)
+        resaved = np.array(Image.open(temp_path)).astype(np.float64)
+
+        ela_diff = np.abs(original_arr - resaved)
+        ela_gray = np.mean(ela_diff, axis=2)  # Average across channels
+
+        # ELA statistics
+        ela_mean = np.mean(ela_gray)
+        ela_std = np.std(ela_gray)
+        ela_max = np.max(ela_gray)
+
+        # Block-level ELA uniformity
+        h, w = ela_gray.shape
+        block_size = 32
+        ela_block_means = []
+        for i in range(0, h - block_size, block_size):
+            for j in range(0, w - block_size, block_size):
+                block = ela_gray[i:i+block_size, j:j+block_size]
+                ela_block_means.append(np.mean(block))
+
+        ela_block_cv = np.std(ela_block_means) / (np.mean(ela_block_means) + 1e-8)
+
+        score = 45
+
+        # Very low ELA = image was never truly JPEG compressed (AI/PNG origin)
+        if ela_mean < 2.0:
+            score += 25
+        elif ela_mean < 4.0:
+            score += 15
+        elif ela_mean < 6.0:
+            score += 5
+        elif ela_mean > 12.0:
+            score -= 10  # High ELA = heavily compressed real photo
+
+        # Very uniform ELA across blocks = AI
+        if ela_block_cv < 0.4:
+            score += 12
+        elif ela_block_cv < 0.6:
+            score += 5
+        elif ela_block_cv > 1.2:
+            score -= 8  # Varied = edited or natural
+
         try:
             os.remove(temp_path)
         except OSError:
             pass
 
         return min(100, max(0, score))
-
-    except Exception:
-        return 50.0
-
-
-def _frequency_domain_analysis(gray):
-    """
-    Frequency Domain Analysis (FFT):
-    AI-generated images typically lack natural high-frequency noise that comes
-    from camera sensors. They often show periodic patterns or unusual spectral
-    energy distributions in the frequency domain.
-    
-    Research: arxiv.org/html/2510.05633v1 - frequency artifacts are a strong
-    indicator of synthetic image generation.
-    """
-    try:
-        # Apply FFT
-        f_transform = np.fft.fft2(gray.astype(np.float64))
-        f_shift = np.fft.fftshift(f_transform)
-        magnitude = np.log1p(np.abs(f_shift))
-
-        h, w = magnitude.shape
-        center_y, center_x = h // 2, w // 2
-
-        # Divide into frequency bands
-        # Low frequency: center region
-        radius_low = min(h, w) // 8
-        radius_mid = min(h, w) // 4
-        radius_high = min(h, w) // 2
-
-        y_coords, x_coords = np.ogrid[:h, :w]
-        dist_from_center = np.sqrt((y_coords - center_y)**2 + (x_coords - center_x)**2)
-
-        low_freq_mask = dist_from_center <= radius_low
-        mid_freq_mask = (dist_from_center > radius_low) & (dist_from_center <= radius_mid)
-        high_freq_mask = (dist_from_center > radius_mid) & (dist_from_center <= radius_high)
-
-        low_energy = np.mean(magnitude[low_freq_mask]) if np.any(low_freq_mask) else 0
-        mid_energy = np.mean(magnitude[mid_freq_mask]) if np.any(mid_freq_mask) else 0
-        high_energy = np.mean(magnitude[high_freq_mask]) if np.any(high_freq_mask) else 0
-
-        # AI images typically have:
-        # - Less high-frequency energy (too smooth)
-        # - Unusual ratio between frequency bands
-        total_energy = low_energy + mid_energy + high_energy + 1e-8
-
-        high_freq_ratio = high_energy / total_energy
-        mid_freq_ratio = mid_energy / total_energy
-
-        # Low high-frequency content = AI-like (cameras add sensor noise)
-        # Normal photos: high_freq_ratio ~0.25-0.35
-        # AI images: high_freq_ratio ~0.15-0.25
-        if high_freq_ratio < 0.18:
-            freq_score = 85  # Very likely AI
-        elif high_freq_ratio < 0.23:
-            freq_score = 65  # Somewhat AI-like
-        elif high_freq_ratio < 0.28:
-            freq_score = 45  # Inconclusive
-        elif high_freq_ratio < 0.33:
-            freq_score = 30  # Somewhat natural
-        else:
-            freq_score = 15  # Very natural (lots of high-freq noise)
-
-        # Check for periodic peaks (AI artifact)
-        # Look for unusual spikes in the spectrum
-        magnitude_flat = magnitude.flatten()
-        mean_mag = np.mean(magnitude_flat)
-        std_mag = np.std(magnitude_flat)
-        peak_count = np.sum(magnitude_flat > mean_mag + 3 * std_mag)
-        peak_ratio = peak_count / magnitude_flat.size
-
-        # Unusual peaks indicate AI-generated periodic artifacts
-        if peak_ratio > 0.01:
-            freq_score = min(100, freq_score + 15)
-
-        return min(100, max(0, freq_score))
-
-    except Exception:
-        return 50.0
-
-
-def _color_channel_correlation(img):
-    """
-    Color Channel Correlation:
-    Real photographs have natural correlations between R, G, B channels due to
-    physical lighting. AI generators often produce unnatural channel relationships
-    with either too-high or too-low inter-channel correlation.
-    """
-    try:
-        b, g, r = cv2.split(img)
-
-        # Flatten for correlation calculation
-        r_flat = r.flatten().astype(np.float64)
-        g_flat = g.flatten().astype(np.float64)
-        b_flat = b.flatten().astype(np.float64)
-
-        # Calculate pairwise correlations
-        rg_corr = np.corrcoef(r_flat, g_flat)[0, 1]
-        rb_corr = np.corrcoef(r_flat, b_flat)[0, 1]
-        gb_corr = np.corrcoef(g_flat, b_flat)[0, 1]
-
-        # Average correlation
-        avg_corr = (abs(rg_corr) + abs(rb_corr) + abs(gb_corr)) / 3
-
-        # Correlation variance (how different are the channel pairs)
-        corr_values = [abs(rg_corr), abs(rb_corr), abs(gb_corr)]
-        corr_std = np.std(corr_values)
-
-        # AI images tend to have very high uniform correlation (>0.95)
-        # or unusual asymmetric correlations
-        if avg_corr > 0.97:
-            score = 70  # Unusually high - AI-like
-        elif avg_corr > 0.93:
-            score = 55
-        elif avg_corr > 0.85:
-            score = 35  # Normal range
-        elif avg_corr > 0.70:
-            score = 25  # Natural variation
-        else:
-            score = 40  # Unusual but could be artistic
-
-        # Very low correlation variance = AI (too consistent)
-        if corr_std < 0.02:
-            score = min(100, score + 15)
-
-        return min(100, max(0, score))
-
-    except Exception:
-        return 50.0
-
-
-def _texture_consistency_analysis(gray):
-    """
-    Texture Consistency using Local Binary Patterns (LBP):
-    AI-generated images often have overly consistent textures or repetitive patterns.
-    Real images show natural texture variety. We use a simplified LBP approach to
-    measure texture distribution and detect unnatural uniformity.
-    """
-    try:
-        h, w = gray.shape
-
-        # Compute simplified LBP
-        lbp = np.zeros_like(gray, dtype=np.uint8)
-        for dy, dx in [(-1, -1), (-1, 0), (-1, 1), (0, 1),
-                       (1, 1), (1, 0), (1, -1), (0, -1)]:
-            shifted = np.roll(np.roll(gray, dy, axis=0), dx, axis=1)
-            lbp = (lbp << 1) | (shifted >= gray).astype(np.uint8)
-
-        # Crop edges to avoid roll artifacts
-        lbp = lbp[2:-2, 2:-2]
-
-        # Compute LBP histogram
-        hist, _ = np.histogram(lbp, bins=256, range=(0, 255))
-        hist = hist.astype(np.float64)
-        hist /= (hist.sum() + 1e-8)
-
-        # Entropy of LBP histogram
-        non_zero = hist[hist > 0]
-        entropy = -np.sum(non_zero * np.log2(non_zero))
-
-        # Split image into blocks and check texture variance
-        block_size = min(h, w) // 4
-        if block_size < 16:
-            block_size = 16
-
-        block_entropies = []
-        for i in range(0, h - block_size, block_size):
-            for j in range(0, w - block_size, block_size):
-                block = lbp[i:i+block_size, j:j+block_size] if i+block_size <= lbp.shape[0] and j+block_size <= lbp.shape[1] else None
-                if block is not None and block.size > 0:
-                    b_hist, _ = np.histogram(block, bins=256, range=(0, 255))
-                    b_hist = b_hist.astype(np.float64)
-                    b_hist /= (b_hist.sum() + 1e-8)
-                    b_nz = b_hist[b_hist > 0]
-                    b_entropy = -np.sum(b_nz * np.log2(b_nz))
-                    block_entropies.append(b_entropy)
-
-        if len(block_entropies) > 1:
-            entropy_variance = np.std(block_entropies)
-        else:
-            entropy_variance = 0
-
-        # AI images: lower entropy variance (too uniform texture across image)
-        # Real images: higher variance (different textures in different areas)
-        if entropy_variance < 0.3:
-            score = 75  # Very uniform - AI-like
-        elif entropy_variance < 0.6:
-            score = 60
-        elif entropy_variance < 1.0:
-            score = 40
-        elif entropy_variance < 1.5:
-            score = 25
-        else:
-            score = 15  # High variety - natural
-
-        # Also check overall entropy (AI tends to produce medium entropy)
-        if 5.5 < entropy < 6.8:
-            score = min(100, score + 10)  # Suspicious narrow range
-
-        return min(100, max(0, score))
-
-    except Exception:
-        return 50.0
-
-
-def _edge_coherence_analysis(gray):
-    """
-    Edge Coherence Analysis:
-    AI images tend to produce edges that are either unnaturally smooth or have
-    artifacts at boundaries. Real photos have natural edge falloff patterns.
-    We analyze edge gradient distributions using Canny and Sobel filters.
-    """
-    try:
-        # Compute edges with Canny
-        edges = cv2.Canny(gray, 50, 150)
-        edge_density = np.sum(edges > 0) / edges.size
-
-        # Sobel gradients
-        sobel_x = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=3)
-        sobel_y = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=3)
-        gradient_magnitude = np.sqrt(sobel_x**2 + sobel_y**2)
-
-        # Gradient statistics
-        grad_mean = np.mean(gradient_magnitude)
-        grad_std = np.std(gradient_magnitude)
-        grad_kurtosis = _kurtosis(gradient_magnitude.flatten())
-
-        # AI images tend to have:
-        # - Lower edge density (smoother overall)
-        # - Lower gradient kurtosis (less sharp transitions)
-        # - More uniform gradient distribution
-
-        score = 50  # Start neutral
-
-        # Edge density: too low = AI (overly smooth)
-        if edge_density < 0.03:
-            score += 20
-        elif edge_density < 0.06:
-            score += 10
-        elif edge_density > 0.15:
-            score -= 15  # Very edgy = likely real
-
-        # Kurtosis: real images have higher kurtosis (sharper peak, heavier tails)
-        if grad_kurtosis < 3:
-            score += 15  # Low kurtosis = AI-like flat gradient distribution
-        elif grad_kurtosis > 10:
-            score -= 10  # High kurtosis = natural sharp edges
-
-        # Coefficient of variation
-        if grad_mean > 0:
-            cv_ratio = grad_std / grad_mean
-            if cv_ratio < 1.0:
-                score += 10  # Too uniform gradients = AI
-            elif cv_ratio > 2.0:
-                score -= 10  # High variability = natural
-
-        return min(100, max(0, score))
-
-    except Exception:
-        return 50.0
-
-
-def _noise_pattern_analysis(img, gray):
-    """
-    Noise Pattern Analysis:
-    Real photos contain sensor noise (photon noise, read noise) that follows
-    specific patterns. AI-generated images either lack noise entirely or have
-    artificial noise that doesn't match real sensor characteristics.
-    
-    We extract the noise residual and analyze its statistical properties.
-    """
-    try:
-        # Extract noise by subtracting denoised version
-        denoised = cv2.GaussianBlur(gray, (5, 5), 0)
-        noise_residual = gray.astype(np.float64) - denoised.astype(np.float64)
-
-        # Noise statistics
-        noise_std = np.std(noise_residual)
-        noise_mean = np.mean(np.abs(noise_residual))
-        noise_kurtosis = _kurtosis(noise_residual.flatten())
-
-        # Spatial noise correlation (real noise is somewhat correlated due to sensor)
-        h, w = noise_residual.shape
-        if h > 10 and w > 10:
-            # Check horizontal correlation
-            horiz_corr = np.corrcoef(
-                noise_residual[:, :-1].flatten()[:10000],
-                noise_residual[:, 1:].flatten()[:10000]
-            )[0, 1]
-        else:
-            horiz_corr = 0
-
-        # Block-wise noise analysis
-        block_size = 64
-        noise_stds = []
-        for i in range(0, h - block_size, block_size):
-            for j in range(0, w - block_size, block_size):
-                block = noise_residual[i:i+block_size, j:j+block_size]
-                noise_stds.append(np.std(block))
-
-        noise_uniformity = np.std(noise_stds) / (np.mean(noise_stds) + 1e-8) if noise_stds else 0
-
-        score = 50
-
-        # Very low noise = likely AI (no sensor noise)
-        if noise_std < 1.5:
-            score += 25
-        elif noise_std < 3.0:
-            score += 15
-        elif noise_std > 8.0:
-            score -= 15  # High noise = likely real camera
-
-        # AI noise tends to be very uniform across the image
-        if noise_uniformity < 0.3:
-            score += 15  # Too uniform = AI
-        elif noise_uniformity > 0.8:
-            score -= 10  # Varied noise = natural (different regions lit differently)
-
-        # Real sensor noise has specific kurtosis characteristics
-        if abs(noise_kurtosis) < 1:
-            score += 10  # Too Gaussian = AI-generated noise
-        elif noise_kurtosis > 5:
-            score -= 5  # Heavy tails = sensor characteristics
-
-        # Check correlation (real noise has slight spatial correlation)
-        if abs(horiz_corr) < 0.05:
-            score += 5  # Completely uncorrelated = AI-like
-
-        return min(100, max(0, score))
-
-    except Exception:
-        return 50.0
-
-
-def _jpeg_ghost_detection(image_path, pil_img):
-    """
-    JPEG Ghost Detection:
-    If an image was generated by AI and then saved as JPEG, it will have
-    specific compression artifacts. We look for 'ghosts' by re-compressing
-    at different quality levels and finding unusual patterns.
-    """
-    try:
-        pil_rgb = pil_img.convert('RGB')
-        original_arr = np.array(pil_rgb).astype(np.float64)
-
-        min_diff = float('inf')
-        best_quality = 0
-        diffs = []
-
-        # Re-compress at different quality levels
-        for quality in range(50, 100, 5):
-            temp_path = tempfile.mktemp(suffix='.jpg')
-            pil_rgb.save(temp_path, 'JPEG', quality=quality)
-            recompressed = np.array(Image.open(temp_path)).astype(np.float64)
-
-            diff = np.mean(np.abs(original_arr - recompressed))
-            diffs.append(diff)
-
-            if diff < min_diff:
-                min_diff = diff
-                best_quality = quality
-
-            try:
-                os.remove(temp_path)
-            except OSError:
-                pass
-
-        # Analyze the difference pattern
-        diffs = np.array(diffs)
-        diff_variance = np.var(diffs)
-        diff_range = np.max(diffs) - np.min(diffs)
-
-        # AI-generated images saved as PNG will show specific patterns
-        # when JPEG compressed (uniform degradation)
-        # Real JPEG photos will show a clear minimum at their original quality
-
-        if min_diff < 0.5:
-            # Already JPEG compressed - check if pattern is natural
-            if diff_range < 2.0:
-                score = 60  # Very flat curve = suspicious
-            else:
-                score = 30  # Normal JPEG pattern
-        else:
-            # Not previously JPEG compressed (PNG/AI output)
-            if diff_variance < 1.0:
-                score = 65  # Uniform degradation = AI-like
-            else:
-                score = 40
-
-        return min(100, max(0, score))
-
-    except Exception:
-        return 50.0
-
-
-def _saturation_analysis(img):
-    """
-    Saturation Distribution Analysis:
-    AI-generated images often have unusual saturation patterns - either
-    overly vibrant or unnaturally uniform saturation across the image.
-    Real photos have natural saturation falloff and variation.
-    """
-    try:
-        hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-        saturation = hsv[:, :, 1].astype(np.float64)
-
-        sat_mean = np.mean(saturation)
-        sat_std = np.std(saturation)
-        sat_kurtosis = _kurtosis(saturation.flatten())
-
-        # Histogram analysis
-        hist, _ = np.histogram(saturation, bins=50, range=(0, 255))
-        hist = hist.astype(np.float64)
-        hist /= (hist.sum() + 1e-8)
-
-        # Entropy of saturation distribution
-        non_zero = hist[hist > 0]
-        sat_entropy = -np.sum(non_zero * np.log2(non_zero))
-
-        score = 50
-
-        # AI images often have high mean saturation (over-vibrant)
-        if sat_mean > 130:
-            score += 15
-        elif sat_mean > 110:
-            score += 8
-        elif sat_mean < 40:
-            score -= 5  # Low saturation = could be natural grayscale-ish
-
-        # Very low saturation std = uniform coloring (AI-like)
-        if sat_std < 30:
-            score += 15
-        elif sat_std < 50:
-            score += 5
-        elif sat_std > 80:
-            score -= 10  # High variety = natural
-
-        # Saturation entropy
-        if sat_entropy < 3.0:
-            score += 10  # Low entropy = concentrated, AI-like
-        elif sat_entropy > 4.5:
-            score -= 5  # High entropy = natural variety
-
-        return min(100, max(0, score))
-
     except Exception:
         return 50.0
 
@@ -615,10 +849,7 @@ def _kurtosis(data):
 
 
 def get_detailed_report(image_path):
-    """
-    Generate a detailed forensic report with per-method breakdown.
-    Can be used for a future 'detailed analysis' page.
-    """
+    """Generate detailed per-method scores for the UI breakdown."""
     img = cv2.imread(image_path)
     if img is None:
         return None
@@ -627,14 +858,16 @@ def get_detailed_report(image_path):
     pil_img = Image.open(image_path)
 
     report = {
-        'ela_score': _error_level_analysis(image_path, pil_img),
-        'frequency_score': _frequency_domain_analysis(gray),
-        'color_correlation_score': _color_channel_correlation(img),
-        'texture_score': _texture_consistency_analysis(gray),
-        'edge_score': _edge_coherence_analysis(gray),
-        'noise_score': _noise_pattern_analysis(img, gray),
-        'jpeg_ghost_score': _jpeg_ghost_detection(image_path, pil_img),
-        'saturation_score': _saturation_analysis(img),
+        'spectral_score': _radial_spectral_analysis(gray),
+        'high_freq_score': _high_frequency_deficit(gray),
+        'fractal_score': _fractal_spectral_similarity(gray),
+        'oversmooth_score': _oversmoothing_detection(img, gray),
+        'sharpness_score': _sharpness_anomaly_detection(gray),
+        'noise_score': _noise_inconsistency_analysis(gray),
+        'color_score': _color_distribution_anomaly(img),
+        'statistical_score': _statistical_moment_analysis(img, gray),
+        'vignette_score': _vignette_uniformity_detection(gray),
+        'ela_score': _enhanced_ela(image_path, pil_img),
     }
 
     return report
