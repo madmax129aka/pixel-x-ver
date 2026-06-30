@@ -258,6 +258,11 @@ body {
     background: rgba(16, 185, 129, 0.08);
 }
 
+.score-circle.uncertain {
+    border-color: #eab308;
+    background: rgba(234, 179, 8, 0.08);
+}
+
 .score-circle.manipulated {
     border-color: #ef4444;
     background: rgba(239, 68, 68, 0.08);
@@ -451,4 +456,129 @@ body {
     .hero-title {
         font-size: 2rem;
     }
+}
+
+
+
+/* ===== DETAILED ANALYSIS BREAKDOWN ===== */
+.detailed-analysis {
+    margin-top: 40px;
+    padding-top: 30px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.analysis-title {
+    font-size: 1.3rem;
+    color: #ffffff;
+    margin-bottom: 25px;
+    text-align: center;
+}
+
+.analysis-bars {
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+.analysis-item {
+    margin-bottom: 18px;
+}
+
+.analysis-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: #a0a0b0;
+}
+
+.analysis-pct {
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.analysis-bar {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.analysis-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #10b981, #eab308, #ef4444);
+    transition: width 1s ease;
+}
+
+.analysis-note {
+    text-align: center;
+    font-size: 12px;
+    color: #606078;
+    margin-top: 20px;
+    font-style: italic;
+}
+
+/* ===== TECHNIQUES SECTION ===== */
+.techniques-section {
+    margin-top: 80px;
+}
+
+.techniques-title {
+    text-align: center;
+    font-size: 1.5rem;
+    color: #ffffff;
+    margin-bottom: 35px;
+}
+
+.techniques-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.technique-item {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 16px;
+    padding: 25px 20px;
+    text-align: center;
+    transition: transform 0.3s, border-color 0.3s;
+}
+
+.technique-item:hover {
+    transform: translateY(-3px);
+    border-color: rgba(99, 102, 241, 0.3);
+}
+
+.technique-icon {
+    font-size: 28px;
+    display: block;
+    margin-bottom: 12px;
+}
+
+.technique-item strong {
+    display: block;
+    color: #ffffff;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+}
+
+.technique-item p {
+    color: #7070880;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* ===== VERDICT UPDATES ===== */
+.verdict-warning {
+    background: rgba(234, 179, 8, 0.12);
+    color: #eab308;
+    border: 1px solid rgba(234, 179, 8, 0.3);
+}
+
+.verdict-uncertain {
+    background: rgba(99, 102, 241, 0.12);
+    color: #6366f1;
+    border: 1px solid rgba(99, 102, 241, 0.3);
 }

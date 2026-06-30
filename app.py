@@ -1,5 +1,5 @@
 from flask import Flask, render_template, request
-from utils import analyze_image
+from utils import analyze_image, get_detailed_report
 import os
 import base64
 
@@ -40,6 +40,9 @@ def home():
         # Analyze the image
         score, verdict, variance, brightness = analyze_image(filepath)
 
+        # Get detailed per-method scores
+        detailed_scores = get_detailed_report(filepath)
+
         # Convert uploaded image to base64 for display
         with open(filepath, "rb") as f:
             encoded_img = base64.b64encode(f.read()).decode("utf-8")
@@ -56,7 +59,8 @@ def home():
             score=score,
             uploaded_img=encoded_img,
             variance=variance,
-            brightness=brightness
+            brightness=brightness,
+            detailed_scores=detailed_scores
         )
 
     return render_template("index.html")
